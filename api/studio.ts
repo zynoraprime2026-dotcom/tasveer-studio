@@ -343,8 +343,8 @@ export function clientIp(headers: Record<string, string | string[] | undefined>)
 // Only deployment-managed secrets may authenticate this server-side proxy.
 // Never embed service credentials in source code: this repository is public and
 // historical commits may remain accessible even after a later cleanup.
-function studioKeys(): string[] {
-  const configured = process.env.STUDIO_API_KEY
+export function studioKeys(config: { STUDIO_API_KEY?: string } = process.env): string[] {
+  const configured = config.STUDIO_API_KEY
   return typeof configured === 'string' && configured.trim()
     ? [configured.trim()]
     : []
