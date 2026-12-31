@@ -1,102 +1,96 @@
-# Tasveer Studio — AI Film Studio
+# Tasveer — AI Creative Production Studio
 
-A cinematic, responsive web app for developing story ideas into editable, shot-by-shot film treatments.
+Tasveer is a creative production workspace being developed to help people turn ideas into visual stories. Filmmaking is the first production discipline; animation, documentaries, advertisements, episodic productions and other visual storytelling workflows are planned as staged expansions.
 
-## What works
+**Product direction:** From imagination to finished visual stories.
 
-- Full-screen motion-study hero with playback, scrubbing, and fullscreen controls
-- Story prompt, visual-language, aspect-ratio, and duration controls
-- Editable three-scene storyboard planner with timed storyboard playback
-- Original concept collection with genre filters and detailed treatment previews
-- Creative-seed handoff from any sample treatment into the studio
-- Text treatment downloads
-- Browser-local My films library with reopen, export, and confirmed deletion
-- Keyboard-accessible dialogs and mobile navigation, reduced-motion support, and responsive layouts
+## Current application
 
-## Scope and storage
+The frontend is a React 19, TypeScript and Vite application. The current interface includes:
 
-This version is frontend-only. It creates storyboard briefs, not rendered AI video, and does not claim to call a video model. Projects are stored in this browser's localStorage; they do not sync across devices and are removed if site data is cleared.
+- A creative landing and film discovery experience.
+- A Director workspace with film-brief and shot-planning workflows.
+- Editable production inputs and generation controls.
+- Film and draft navigation, project reopening and deletion.
+- A browser-local draft library using `localStorage`.
+- A server-side Vercel proxy for calls to the companion Studio API.
+- An optional server-side Sync API proxy for supported lip-sync workflows.
 
-## AI key art (optional)
+The browser-local draft library is not account storage: drafts do not automatically sync between devices and can be lost if browser site data is cleared.
 
-With `STUDIO_API_KEY` set, the studio can paint concept art for the active scene.
-The browser never sees that key: it posts to `/api/studio`, a serverless function
-that attaches the key and forwards only two endpoints, `/v1/image/generate` and
-`/v1/content/generate`. Video rendering is deliberately not wired.
+## Important operational status
 
-Set it in the hosting project, never in a `VITE_` variable:
+The frontend source contains calls for the Director/film workflow, including draft creation, film creation, status polling, re-shooting and assembly. The companion API documents the corresponding movie pipeline.
+
+However, the companion API currently returns HTTP 503 in live health checks. Therefore, the complete end-to-end generation and export workflow is **not currently verified as operational**. A UI control or source-code route is not proof that the deployed provider, database, storage and rendering pipeline is healthy.
+
+The existing companion API repository (`studio-api`) also serves other product domains. It must not be treated as a Tasveer-only service when making backend changes.
+
+## Architecture and security
+
+- Keep provider credentials server-side. Never use a `VITE_` prefix for secrets.
+- The Studio proxy reads only the deployment-managed `STUDIO_API_KEY`; no source-code credential fallback is permitted.
+- Do not commit API keys, tokens, passwords or private connection strings.
+- A shared service credential is not a user identity system. Before public multi-user use, Tasveer needs authenticated accounts, per-user project ownership, server-side authorization and private media access.
+- Durable projects, assets and generation jobs must survive browser resets and service restarts.
+- Paid generation must require clear user approval and display cost/usage information first.
+- Provider integrations should be replaceable, with server-side quotas, rate limits, retries and observability.
+
+See [the Tasveer Foundation baseline](docs/TASVEER-FOUNDATION.md) for the staged architecture, current findings and recovery gates.
+
+## Environment variables
+
+Configure these only in the hosting provider's encrypted environment settings:
 
 | Variable | Purpose |
 |---|---|
-| `STUDIO_API_URL` | defaults to the Render deployment of studio-api |
-| `STUDIO_API_KEY` | required to enable key art; the function returns 503 without it |
-| `STUDIO_PROXY_LIMIT` | AI requests allowed per IP per hour, default 10 |
+| `STUDIO_API_URL` | Companion Studio API origin; defaults to the current Render service |
+| `STUDIO_API_KEY` | Server-side key used by the Vercel Studio proxy |
+| `STUDIO_PROXY_LIMIT` | Proxy request limit per IP per hour; source default is 40 |
+| `SYNC_API_KEY` | Optional credential for the separate Sync/lip-sync proxy |
 
-Without the key the app behaves exactly as before, as a local storyboard planner.
+Do not paste secret values into source files, issues, pull requests or chat messages. The exposed historical Studio key still requires revocation/rotation; removing it from the current source does not invalidate it or remove it from Git history.
 
-## AI key art (optional)
+## Local development
 
-The studio can paint a scene with the companion [studio-api](https://studio-api-nqpm.onrender.com) service. The key never reaches the browser: `api/studio.ts` is a Vercel function that holds `STUDIO_API_KEY` server-side and forwards only two actions.
-
-| Variable | Required | Effect when missing |
-|---|---|---|
-| `STUDIO_API_KEY` | for AI artwork | `/api/studio` answers 503 and the app stays a local storyboard planner |
-| `STUDIO_API_URL` | no | defaults to `https://studio-api-nqpm.onrender.com` |
-| `STUDIO_PROXY_LIMIT` | no | 10 AI requests per IP per hour |
-
-Allowed actions are `image` (prompt, clamped width and height) and `content` (topic, type). Video rendering is deliberately not wired: a movie render costs 20 credits and minutes of Replicate time, so it needs a gate before it can face the public.
-
-Set these in the Vercel project (never with a `VITE_` prefix, which would inline them into the public bundle), then redeploy.
-
-## Checks
+Requires Node.js 20 or newer.
 
 ```bash
+git clone https://github.com/zynoraprime2026-dotcom/tasveer-studio.git
+cd tasveer-studio
+npm ci
+npm run dev
+```
+
+The Vite development server does not automatically provide Vercel serverless functions. To exercise `api/studio.ts` locally, use the Vercel development runtime:
+
+```bash
+npx vercel dev
+```
+
+Keep local secrets in an ignored local environment file and never commit it.
+
+## Quality checks
+
+```bash
+npm ci
 npm run lint
 npm test
 npm run build
 ```
 
-## Run
+GitHub Actions runs these checks on pull requests to `main`.
 
-```bash
-npm install
-npm run dev
-```
+## Current foundation priorities
 
-## Production build
+1. Revoke/rotate the credential exposed in source history and coordinate secure deployment configuration.
+2. Restore and verify the companion API.
+3. Verify database connectivity, backups and persistent media storage.
+4. Implement real user identity and per-user authorization before public multi-user use.
+5. Prove the complete filmmaking workflow, including a successful final export.
+6. Improve project persistence, usage accounting, job recovery and observability.
+7. Expand into additional creative disciplines only after the filmmaking foundation is reliable.
 
-```bash
-npm run build
-npm run preview
-```
+## Release policy
 
-## Visual system
-
-React, TypeScript, Vite, Manrope, Instrument Serif, Lucide icons, custom CSS, and locally bundled cinematic artwork. The hero MP4 is a locally produced motion study from the hero artwork, so playback has no external runtime dependency.
-
-## Run it on your laptop
-
-Needs Node 20 or newer and Git.
-
-```bash
-git clone https://github.com/zynoraprime2026-dotcom/tasveer-studio.git
-cd tasveer-studio
-npm install
-cp .env.example .env.local     # then paste your STUDIO_API_KEY into it
-npm run dev                    # http://localhost:5173
-```
-
-`npm run dev` gives you the app, but key art needs the proxy, which only runs on
-Vercel or another Node host. Two options:
-
-- `npx vercel dev` instead of `npm run dev` runs the app *and* `api/studio.ts`
-  locally, which is the closest match to production.
-- Point `STUDIO_API_URL` at a studio-api you run yourself
-  (`git clone https://github.com/zynoraprime2026-dotcom/studio-api`, `npm install`,
-  `node server.js`, port 3000) and keep using `npm run dev`.
-
-The key must never carry a `VITE_` prefix. Anything starting with `VITE_` is
-compiled into the public bundle, which would hand your studio-api credits to
-anyone who views the page.
-
-Other scripts: `npm run build`, `npm run lint`, `npm test`.
+A successful frontend build is not a production-readiness certificate. Do not merge or deploy a release until security, account isolation, backend health, data persistence, provider configuration, generation costs, end-to-end workflow and rollback have been verified.
