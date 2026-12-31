@@ -82,6 +82,16 @@ Before public multi-user use, Tasveer must have:
 
 No authentication provider is selected by this document. Any provider or new database project requires a separate technical assessment and explicit approval before provisioning.
 
+### Additional shared-API findings requiring remediation
+
+The read-only inspection of the companion API found three additional concerns:
+
+- The public Vercel proxy handler does not validate an individual user session before forwarding movie actions. It attaches one shared `STUDIO_API_KEY`. The backend's movie ownership checks are keyed to that API key, so requests from different visitors can be treated as the same owner. Movie listing, status and media operations therefore do not provide per-visitor privacy isolation.
+- The shared API stores developer API keys in the `developers.key` database column and validates them by direct lookup. This indicates keys are stored as plaintext in the current schema. A future migration should store a cryptographic hash (preferably HMAC with a separately managed pepper), support controlled key rotation, and never log or return stored hashes.
+- The shared API exposes `/media/:id` and `/media/video/:id` outside the API-key middleware. This may be intentional for published/public assets, but the access policy must be explicit. Private project media must use owner checks or short-lived signed access; unguessable IDs alone are not authorization.
+
+These concerns affect the shared Studio API and potentially other products. Do not patch its global auth or media behavior as a Tasveer-only fix. First map every consumer and data class, then implement a backward-compatible migration with tests. Until per-user isolation exists, the public Director/film workflow must not be treated as safe for private multi-user projects.
+
 ## 7. Security and operational recovery sequence
 
 1. Revoke/rotate the credential exposed in source history at the issuing service.
