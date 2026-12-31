@@ -120,3 +120,17 @@ These concerns affect the shared Studio API and potentially other products. Do n
 This baseline authorizes staged engineering work in isolated branches. It does not authorize automatic merging, production deployment, public launch, new paid services, new infrastructure, destructive database operations or changes to shared product services.
 
 A release candidate is not complete until the build and tests pass, authorization and isolation tests pass, backup/restore is demonstrated, the film workflow is verified, cost controls are proven, and rollback is documented.
+
+
+## 10. Companion API configuration and runtime readiness
+
+A follow-up read-only review of the shared API's current README, environment template, package manifest and test inventory adds important operational detail:
+
+- The API's documented startup path does not require PostgreSQL. Without `DATABASE_URL`, developer API keys are memory-only, usage counters reset on restart, and the movie asset mirror is unavailable. A service can therefore start while lacking the persistence needed for reliable production use.
+- The Dockerfile is documented as setting `WORK_DIR=/data`, but that path only survives restarts if the hosting service has a persistent disk mounted. The README explicitly warns that Render's free-tier disk is ephemeral.
+- The API documents provider degradation rather than hard failure for some missing settings: image generation can fall back to Pollinations; image-to-video can fall back to Ken Burns motion; missing `GROQ_API_KEY` disables script generation and the movie orchestrator. A successful process response alone would not prove that the intended production capability is available.
+- The API README describes `GET /v1/health` as authenticated and as reporting provider/database readiness and degradation reasons. Its example can report an overall `status: ok` while `database: false` and important features are degraded. Tasveer must therefore define its own release readiness criteria rather than treating a generic HTTP 200 or process health as production readiness.
+- The API package manifest uses Node's built-in test runner (`node --test tests/*.test.js`) and declares Express and PostgreSQL client dependencies. The repository currently contains a broader test suite than the older README's stated two-file/17-assertion summary; test documentation should be reconciled before relying on that count.
+
+**Operational conclusion:** restore the deployed service first, then inspect Render service events/logs and verify its actual environment, database connectivity, persistent disk and provider readiness. Do not guess the cause of HTTP 503 from source code alone. Do not add or change paid infrastructure as a workaround without approval.
+
