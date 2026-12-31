@@ -134,3 +134,19 @@ A follow-up read-only review of the shared API's current README, environment tem
 
 **Operational conclusion:** restore the deployed service first, then inspect Render service events/logs and verify its actual environment, database connectivity, persistent disk and provider readiness. Do not guess the cause of HTTP 503 from source code alone. Do not add or change paid infrastructure as a workaround without approval.
 
+
+
+## 11. Proxy validation test coverage expansion
+
+The foundation branch now includes additional unit tests for the existing serverless proxy's request-validation and control helpers:
+
+- missing/unsupported actions;
+- image prompt length and dimension clamping;
+- HTTPS requirement for image-to-video inputs;
+- draft and approved-scene requirements for film creation;
+- malformed movie/series identifiers and series input limits;
+- fixed upstream route mapping, including the backend's `re-shoot` spelling;
+- per-client in-memory rate-limit behavior and window expiry;
+- forwarded/real client IP fallback behavior.
+
+These tests improve regression coverage but do not establish production security or multi-user isolation. The rate limiter remains process-local and can be bypassed across serverless instances; a durable shared limiter remains a platform-level requirement. Test execution for this latest commit has not yet been confirmed by CI.
