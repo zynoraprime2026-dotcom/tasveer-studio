@@ -1,0 +1,111 @@
+# Tasveer Foundation: Architecture and Recovery Baseline
+
+**Status:** Working baseline — not a production approval  
+**Prepared:** 31 December 2026  
+**Product:** Tasveer — AI Creative Production Studio  
+**Scope:** Existing Tasveer frontend and its current companion API integration
+
+## 1. Product direction
+
+Tasveer is the Zynora Prime ecosystem's dedicated creative production workspace for turning ideas into finished visual stories. Filmmaking is the initial foundation; animation, documentaries, advertisements, episodic productions and other visual storytelling disciplines are staged expansions.
+
+The product should support a continuous workflow:
+
+1. Develop a concept, brief, screenplay or script.
+2. Plan characters, environments, scenes and shots.
+3. Review and approve a production plan.
+4. Generate or import visual and audio assets.
+5. Produce and assemble scenes.
+6. Edit, subtitle, mix and export.
+7. Preserve project history, assets and decisions.
+
+Human approval is required before paid or consequential generation. The product must show expected usage/cost before generation, provide cancellation and retry controls, and never silently commit the user to paid work.
+
+## 2. Product architecture principles
+
+- **Project-centred:** A project is the durable unit connecting scripts, story bibles, characters, scenes, shots, assets, approvals, jobs and exports.
+- **Provider-neutral:** Text, image, video, speech, music and storage providers sit behind replaceable adapters. Provider-specific identifiers and outputs must not become the product's core data model.
+- **Durable by design:** User projects and approved assets must survive browser clearing, device changes, service restarts and worker replacement.
+- **Private by default:** Every private project, asset, generation job and export must have a verified owner and server-side authorization on every request.
+- **Cost-aware:** Usage estimates, quotas, rate limits, concurrency limits and per-project history are first-class capabilities.
+- **Recoverable:** Long-running generation jobs need durable state, retries, idempotency, cancellation and observable failure reasons.
+- **Accessible:** Guided workflows for beginners and professional controls for experienced creators should share one project foundation.
+- **Modular:** Creative disciplines can grow independently without creating duplicate project, identity or asset systems.
+
+## 3. Intended logical modules
+
+- **Story Studio:** briefs, concepts, scripts, screenplays, dialogue, characters and story bibles.
+- **Director Studio:** scene breakdowns, shot lists, storyboards, visual direction and approvals.
+- **Visual Studio:** character sheets, environments, props, key art and reference assets.
+- **Production Studio:** image/video generation, animation, narration and production jobs.
+- **Post-production Studio:** editing/assembly, subtitles, sound, versions and exports.
+- **Project Library:** projects, reusable assets, collaborators, revisions and archive.
+- **Platform services:** identity, authorization, project data, media storage, provider adapters, usage ledger, queues, monitoring and audit events.
+
+These are logical product modules, not a requirement to split the codebase into many services prematurely.
+
+## 4. Current repository boundary
+
+- Frontend: `zynoraprime2026-dotcom/tasveer-studio`
+- Existing companion API: `zynoraprime2026-dotcom/studio-api`
+- Current frontend deployment project: `realmotion-studio`
+- Current API origin in frontend proxy: `https://studio-api-nqpm.onrender.com`
+
+The existing `studio-api` is not Tasveer-only. Its server source documents and implements additional API domains, including portfolios, branching game projects, mosque services and classroom functionality, alongside media and movie generation.
+
+**Boundary rule:** Do not make broad authentication, database, rate-limit or storage changes in `studio-api` until every dependent product and route has been mapped and regression-tested. Prefer a Tasveer-specific boundary or carefully isolated namespace and data ownership model. Do not silently repurpose another product's database or credentials.
+
+## 5. Verified findings and limitations
+
+- The Tasveer frontend repository contains a Vercel serverless proxy in `api/studio.ts`.
+- The previous version of that file contained a hardcoded backend credential fallback. The current foundation branch removes that fallback and uses only deployment-managed `STUDIO_API_KEY`.
+- Unit tests were added for the environment-only key resolver: configured key, missing key and blank key.
+- The frontend's `package.json` declares `build`, `lint` and `test` scripts. The TypeScript app config includes `src`; the API proxy is separately lint-configured.
+- The current Vercel project has a sensitive `STUDIO_API_KEY` configured for production and preview. Secret values were not decrypted or displayed during this audit.
+- The exposed historical credential has **not** been revoked. Removing it from the current file does not remove it from Git history or invalidate it.
+- The latest API runtime checks returned HTTP 503. The end-to-end film-generation pipeline is therefore not verified.
+- A preview deployment was not available for the hardening branch when checked. The Vercel commit status reported a build-rate-limit failure; this is a platform build-limit result, not evidence that the source change passed or failed compilation.
+- Database, persistent disk, media object storage, provider credentials, and deployed usage limits still require direct operational verification.
+
+## 6. Identity and ownership requirement
+
+The current proxy uses a single server-side service credential. This is suitable only as a temporary service-to-service credential; it is not a user identity system. If every visitor's request is proxied with the same key, the backend sees one owner identity unless an independently authenticated user context and ownership mapping are implemented.
+
+Before public multi-user use, Tasveer must have:
+- authenticated user identity;
+- server-side session validation;
+- explicit project ownership and membership;
+- authorization checks on every read, write, render, status, media and export route;
+- private media delivery (signed, short-lived URLs or an equivalent access-controlled mechanism);
+- safe account recovery and session revocation;
+- tests proving one user cannot access another user's data.
+
+No authentication provider is selected by this document. Any provider or new database project requires a separate technical assessment and explicit approval before provisioning.
+
+## 7. Security and operational recovery sequence
+
+1. Revoke/rotate the credential exposed in source history at the issuing service.
+2. Store the replacement only in encrypted deployment configuration; verify preview and production targets separately.
+3. Remove the fallback from source (implemented on the foundation branch) and coordinate any history rewrite only after rotation.
+4. Recover the API and establish a truthful readiness endpoint that distinguishes process liveness from database/provider readiness.
+5. Verify database connectivity, migrations, backup/restore and persistent media storage.
+6. Establish per-user identity and authorization before exposing private projects.
+7. Verify durable job processing, retry/idempotency, cancellation, rate limits and cost accounting.
+8. Run an end-to-end test with a non-billable or explicitly approved low-cost test workflow.
+9. Run security, regression, build and accessibility checks before considering production rollout.
+
+## 8. Cost and human-impact safeguards
+
+- Never start paid generation without clear user action and an understandable cost/usage estimate.
+- Provide low-cost drafts/previews and let users approve the final production settings.
+- Enforce per-user and per-project quotas server-side; in-memory counters alone are not sufficient for production billing or abuse controls.
+- Make providers replaceable to avoid lock-in and preserve service continuity.
+- Support export and user-controlled data deletion/retention policies.
+- Avoid claims such as guaranteed realism, copyright clearance, absolute security or guaranteed commercial results.
+- Build for creators with limited budgets, bandwidth and hardware, not only high-end studios.
+
+## 9. Approval and release gates
+
+This baseline authorizes staged engineering work in isolated branches. It does not authorize automatic merging, production deployment, public launch, new paid services, new infrastructure, destructive database operations or changes to shared product services.
+
+A release candidate is not complete until the build and tests pass, authorization and isolation tests pass, backup/restore is demonstrated, the film workflow is verified, cost controls are proven, and rollback is documented.
