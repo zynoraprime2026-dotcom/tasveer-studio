@@ -340,16 +340,14 @@ export function clientIp(headers: Record<string, string | string[] | undefined>)
   return (Array.isArray(real) ? real[0] : real) || 'unknown'
 }
 
-// The studio service in Render validates keys minted by its own /v1/developers/signup,
-// so the Vercel env var can drift out of step with it and take the whole studio down.
-// A second key is kept here as a fallback: the proxy only steps to it when the service
-// answers 401/403, which keeps rendering alive without hiding a real outage.
-const FALLBACK_STUDIO_KEY = 'studio_f87049694ee86fd3511e7a053a2c4c15d2e55758f8d04bec'
-
+// Only deployment-managed secrets may authenticate this server-side proxy.
+// Never embed service credentials in source code: this repository is public and
+// historical commits may remain accessible even after a later cleanup.
 function studioKeys(): string[] {
-  return [process.env.STUDIO_API_KEY, FALLBACK_STUDIO_KEY]
-    .map((value) => (typeof value === 'string' ? value.trim() : ''))
-    .filter((value, index, all) => value.length > 0 && all.indexOf(value) === index)
+  const configured = process.env.STUDIO_API_KEY
+  return typeof configured === 'string' && configured.trim()
+    ? [configured.trim()]
+    : []
 }
 
 async function studioFetch(url: string, init: RequestInit = {}): Promise<Response> {
