@@ -62,6 +62,7 @@ The existing `studio-api` is not Tasveer-only. Its server source documents and i
 - Unit tests were added for the environment-only key resolver: configured key, missing key and blank key.
 - The frontend's `package.json` declares `build`, `lint` and `test` scripts. The TypeScript app config includes `src`; the API proxy is separately lint-configured.
 - The current Vercel project has a sensitive `STUDIO_API_KEY` configured for production and preview. Secret values were not decrypted or displayed during this audit.
+- The Vercel environment inventory also includes a `REPLICATE_API_TOKEN` entry marked with a `readable-secret` security flag. Its value was not decrypted. Confirm whether the frontend project still needs this variable; if not, remove it after dependency review, or store it using the appropriate sensitive-secret type.
 - The exposed historical credential has **not** been revoked. Removing it from the current file does not remove it from Git history or invalidate it.
 - The latest API runtime checks returned HTTP 503. The end-to-end film-generation pipeline is therefore not verified.
 - A preview deployment was not available for the hardening branch when checked. The Vercel commit status reported a build-rate-limit failure; this is a platform build-limit result, not evidence that the source change passed or failed compilation.
