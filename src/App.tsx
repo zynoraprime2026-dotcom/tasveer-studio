@@ -35,7 +35,15 @@ export default function App() {
   const [filmCount, setFilmCount] = useState<number | null>(null)
   const toastTimer = useRef<number | undefined>(undefined)
 
+  const skipInitialSave = useRef(true)
+
   useEffect(() => {
+    // Do not rewrite storage on first render: a malformed record should remain
+    // untouched until the user explicitly changes the library.
+    if (skipInitialSave.current) {
+      skipInitialSave.current = false
+      return
+    }
     const saved = saveProjectLibrary(projects)
     setStorageWarning(saved ? null : 'Tasveer could not save your latest draft changes in this browser. Export your treatment before leaving this page.')
   }, [projects])
