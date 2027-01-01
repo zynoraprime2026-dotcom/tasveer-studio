@@ -5,13 +5,14 @@ import { downloadProject } from '../projectUtils'
 
 type MyFilmsProps = {
   projects: Project[]
+  storageWarning: string | null
   onStart: () => void
   onOpen: (project: Project) => void
   onDelete: (id: string) => void
   notify: (message: string) => void
 }
 
-export function MyFilms({ projects, onStart, onOpen, onDelete, notify }: MyFilmsProps) {
+export function MyFilms({ projects, storageWarning, onStart, onOpen, onDelete, notify }: MyFilmsProps) {
   const [confirmId, setConfirmId] = useState<string | null>(null)
 
   const exportProject = (project: Project) => {
@@ -29,6 +30,7 @@ export function MyFilms({ projects, onStart, onOpen, onDelete, notify }: MyFilms
         <div className="library-note">
           <span>BROWSER-LOCAL LIBRARY</span>
           <p>Drafts stay on this device and won’t sync. Clearing browser data removes them.</p>
+          {storageWarning && <p className="storage-warning" role="alert">{storageWarning}</p>}
         </div>
       </div>
 
