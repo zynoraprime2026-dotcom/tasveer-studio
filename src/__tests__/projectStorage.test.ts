@@ -41,7 +41,7 @@ describe('loadProjectLibrary', () => {
   })
 
   it('does not throw for invalid JSON or a non-array value', () => {
-    expect(loadProjectLibrary(memoryStorage({ [STORAGE_KEY]: '{' })).projects).toEqual([])
+    expect(loadProjectLibrary(memoryStorage({ [STORAGE_KEY]: '{' })).warning).toContain('unreadable')
     expect(loadProjectLibrary(memoryStorage({ [STORAGE_KEY]: '{}' })).warning).toContain('could not be read')
   })
 
