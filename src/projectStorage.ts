@@ -57,7 +57,12 @@ export function loadProjectLibrary(storage?: StoragePort): ProjectLibraryLoad {
     const stored = current ?? store.getItem(LEGACY_STORAGE_KEY)
     if (!stored) return { projects: [], warning: null }
 
-    const parsed: unknown = JSON.parse(stored)
+    let parsed: unknown
+    try {
+      parsed = JSON.parse(stored)
+    } catch {
+      return { projects: [], warning: 'Saved draft data is unreadable. Your existing browser data has not been changed.' }
+    }
     if (!Array.isArray(parsed)) {
       return { projects: [], warning: 'Saved draft data could not be read. Your existing browser data has not been changed.' }
     }
