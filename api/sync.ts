@@ -67,7 +67,6 @@ export default async function handler(req: MinimalRequest, res: MinimalResponse)
     const probe = await callSync('/v2/projects', { method: 'GET' }, k)
     return res.status(200).json({
       key_present: true,
-      key_length: k.length,
       authorized: probe.ok,
       upstream_status: probe.status,
       upstream: probe.ok ? undefined : probe.data,
