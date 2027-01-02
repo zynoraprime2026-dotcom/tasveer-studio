@@ -35,15 +35,13 @@ export default function App() {
   const [filmCount, setFilmCount] = useState<number | null>(null)
   const toastTimer = useRef<number | undefined>(undefined)
 
-  const skipInitialSave = useRef(true)
+  const pendingProjectWrite = useRef(false)
 
   useEffect(() => {
-    // Do not rewrite storage on first render: a malformed record should remain
-    // untouched until the user explicitly changes the library.
-    if (skipInitialSave.current) {
-      skipInitialSave.current = false
-      return
-    }
+    // Persist only after an explicit library change. This also remains safe
+    // when React StrictMode replays mount effects during development.
+    if (!pendingProjectWrite.current) return
+    pendingProjectWrite.current = false
     const saved = saveProjectLibrary(projects)
     setStorageWarning(saved ? null : 'Tasveer could not save your latest draft changes in this browser. Export your treatment before leaving this page.')
   }, [projects])
@@ -83,6 +81,7 @@ export default function App() {
   }, [])
 
   const saveProject = (project: Project) => {
+    pendingProjectWrite.current = true
     setProjects((current) => [project, ...current])
   }
 
@@ -107,6 +106,7 @@ export default function App() {
   }
 
   const deleteProject = (id: string) => {
+    pendingProjectWrite.current = true
     setProjects((current) => current.filter((project) => project.id !== id))
     notify('Draft removed from this browser.')
   }
