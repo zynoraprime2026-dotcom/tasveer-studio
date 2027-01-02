@@ -126,7 +126,7 @@ export default function App() {
           <a href="#my-films">Drafts <span>{projects.length.toString().padStart(2, '0')}</span></a>
         </nav>
         <div className="header-actions">
-          <span className="local-status"><i /> FILM STUDIO ONLINE</span>
+          <span className="local-status"><i /> CREATIVE WORKSPACE</span>
           <button type="button" className="header-cta" onClick={scrollToStudio}>Start a film <span>↗</span></button>
           <button type="button" className="mobile-menu-button icon-button" onClick={() => setMobileOpen((value) => !value)} aria-expanded={mobileOpen} aria-controls="mobile-navigation" aria-label={mobileOpen ? 'Close navigation' : 'Open navigation'}>
             {mobileOpen ? <X size={22} /> : <Menu size={22} />}
