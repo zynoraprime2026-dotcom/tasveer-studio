@@ -74,15 +74,15 @@ export function Hero({ onStart }: HeroProps) {
 
       <div className="hero-content page-gutter">
         <div className="hero-kicker">
-          <span>AI MOVIE STUDIO</span>
+          <span>AI CREATIVE PRODUCTION STUDIO</span>
           <span>STORY → SHOTS → SCREEN</span>
         </div>
         <h1>
-          One line.
-          <em>Infinite cinema.</em>
+          One idea.
+          <em>A film in the making.</em>
         </h1>
         <div className="hero-intro">
-          <p>One line in, a finished short film out: shots that hold together, a spoken voice-over, music, subtitles and the cut.</p>
+          <p>Shape an idea into a screenplay, shot list and visual direction. Review the creative decisions before moving into production.</p>
           <button className="button button-acid" type="button" onClick={onStart}>
             Enter the studio
             <ArrowDown size={18} strokeWidth={1.8} aria-hidden="true" />
