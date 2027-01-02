@@ -40,6 +40,24 @@ const shotCounts = [4, 5, 6, 7, 8]
 const severityRank: Record<string, number> = { high: 0, medium: 1, low: 2, info: 3 }
 const isActive = (status: string) => ACTIVE_MOVIE_STATUSES.includes(status)
 
+// Browser preferences are optional. Restricted storage must never prevent
+// the Director workspace or a production request from working.
+function readPreference(key: string): string | null {
+  try {
+    return window.localStorage.getItem(key)
+  } catch {
+    return null
+  }
+}
+
+function writePreference(key: string, value: string): void {
+  try {
+    window.localStorage.setItem(key, value)
+  } catch {
+    // Keep the current session usable when browser storage is unavailable.
+  }
+}
+
 type DirectorProps = {
   notify: (message: string) => void
   /** The nav shows how many films this deployment has actually made. */
@@ -75,13 +93,13 @@ export function Director({ notify, onFilms }: DirectorProps) {
   const [pack, setPack] = useState<FilmPackage | null>(null)
   const [posterBusy, setPosterBusy] = useState(false)
   const [quality, setQuality] = useState<FilmQuality>(() => {
-    const saved = localStorage.getItem('studio.quality')
+    const saved = readPreference('studio.quality')
     return saved === 'storyboard' || saved === 'high' ? saved : 'standard'
   })
   const [cutBusy, setCutBusy] = useState<'vertical' | 'trailer' | null>(null)
   const [usage, setUsage] = useState<StudioUsage | null>(null)
   const [series, setSeries] = useState<FilmSeries[]>([])
-  const [seriesId, setSeriesId] = useState(() => localStorage.getItem('studio.series') ?? '')
+  const [seriesId, setSeriesId] = useState(() => readPreference('studio.series') ?? '')
   const [bibleOpen, setBibleOpen] = useState(false)
   const [bibleName, setBibleName] = useState('')
   const [bibleText, setBibleText] = useState('')
@@ -308,7 +326,7 @@ export function Director({ notify, onFilms }: DirectorProps) {
       const created = await createSeries(bibleName.trim(), bibleText.trim())
       setSeries((current) => [created, ...current])
       setSeriesId(created.id)
-      localStorage.setItem('studio.series', created.id)
+      writePreference('studio.series', created.id)
       setBibleName('')
       setBibleText('')
       setBibleOpen(false)
@@ -350,7 +368,7 @@ export function Director({ notify, onFilms }: DirectorProps) {
     setError('')
     setBusy(true)
     try {
-      localStorage.setItem('studio.quality', quality)
+      writePreference('studio.quality', quality)
       const created = await createMovieFromDraft(
         draft.draft_id,
         shots.map((shot) => ({ visualPrompt: shot.visualPrompt, narrationText: shot.narrationText, duration: shot.duration })),
@@ -550,7 +568,7 @@ export function Director({ notify, onFilms }: DirectorProps) {
                   onChange={(event) => {
                     const next = event.target.value
                     setSeriesId(next)
-                    localStorage.setItem('studio.series', next)
+                    writePreference('studio.series', next)
                     const picked = series.find((entry) => entry.id === next)
                     setBibleName(picked ? picked.name : '')
                     setBibleText(picked ? picked.bible ?? '' : '')
