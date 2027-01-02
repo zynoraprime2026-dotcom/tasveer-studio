@@ -78,6 +78,7 @@ const MOVIE_ID = /^mov_[A-Za-z0-9-]{8,}$/
 const DRAFT_ID = /^drf_[A-Za-z0-9-]{8,}$/
 const SERIES_ID = /^ser_[A-Za-z0-9-]{8,}$/
 const MAX_PROMPT_LONG = 2000
+const MAX_SERIES_PROMPT = 2000
 const MAX_SCENES = 12
 const MIN_SCENES = 4
 const MAX_STYLE = 300
@@ -243,6 +244,7 @@ export function validateProxyBody(body: unknown): Validated {
     if (!name && !bible && !prompt) return { error: 'Write a name, an idea or a line of the bible first.' }
     if (name.length > 80) return { error: 'Keep the series name under 80 characters.' }
     if (bible.length > 2000) return { error: 'Keep the series bible under 2000 characters.' }
+    if (prompt.length > MAX_SERIES_PROMPT) return { error: `Keep the series suggestion prompt under ${MAX_SERIES_PROMPT} characters.` }
     return { action, payload: { name, bible, prompt } }
   }
 

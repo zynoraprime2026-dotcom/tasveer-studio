@@ -4,6 +4,7 @@ import { Brand } from './components/Brand'
 import { Hero } from './components/Hero'
 import { Studio } from './components/Studio'
 import type { Film, Project, StudioSeed } from './data'
+import { loadProjectLibrary, saveProjectLibrary } from './projectStorage'
 
 // Below-the-fold sections and the modal load on demand, so the first paint only
 // carries the hero and the studio instead of the whole collection.
@@ -20,24 +21,11 @@ function SectionFallback({ label }: { label: string }) {
   )
 }
 
-const STORAGE_KEY = 'tasveer-projects-v1'
-// Projects saved before the rename live under the old key; read through to them
-// once so a returning visitor's library does not vanish.
-const LEGACY_STORAGE_KEY = 'realmotion-projects-v1'
-
-function loadProjects(): Project[] {
-  try {
-    const stored = window.localStorage.getItem(STORAGE_KEY) ?? window.localStorage.getItem(LEGACY_STORAGE_KEY)
-    if (!stored) return []
-    const parsed: unknown = JSON.parse(stored)
-    return Array.isArray(parsed) ? parsed as Project[] : []
-  } catch {
-    return []
-  }
-}
 
 export default function App() {
-  const [projects, setProjects] = useState<Project[]>(loadProjects)
+  const [initialLibrary] = useState(loadProjectLibrary)
+  const [projects, setProjects] = useState<Project[]>(initialLibrary.projects)
+  const [storageWarning, setStorageWarning] = useState<string | null>(initialLibrary.warning)
   const [selectedFilm, setSelectedFilm] = useState<Film | null>(null)
   const [studioSeed, setStudioSeed] = useState<StudioSeed | null>(null)
   const [studioSession, setStudioSession] = useState(0)
@@ -47,8 +35,15 @@ export default function App() {
   const [filmCount, setFilmCount] = useState<number | null>(null)
   const toastTimer = useRef<number | undefined>(undefined)
 
+  const pendingProjectWrite = useRef(false)
+
   useEffect(() => {
-    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(projects))
+    // Persist only after an explicit library change. This also remains safe
+    // when React StrictMode replays mount effects during development.
+    if (!pendingProjectWrite.current) return
+    pendingProjectWrite.current = false
+    const saved = saveProjectLibrary(projects)
+    setStorageWarning(saved ? null : 'Tasveer could not save your latest draft changes in this browser. Export your treatment before leaving this page.')
   }, [projects])
 
   useEffect(() => {
@@ -86,6 +81,7 @@ export default function App() {
   }, [])
 
   const saveProject = (project: Project) => {
+    pendingProjectWrite.current = true
     setProjects((current) => [project, ...current])
   }
 
@@ -110,6 +106,7 @@ export default function App() {
   }
 
   const deleteProject = (id: string) => {
+    pendingProjectWrite.current = true
     setProjects((current) => current.filter((project) => project.id !== id))
     notify('Draft removed from this browser.')
   }
@@ -129,7 +126,7 @@ export default function App() {
           <a href="#my-films">Drafts <span>{projects.length.toString().padStart(2, '0')}</span></a>
         </nav>
         <div className="header-actions">
-          <span className="local-status"><i /> FILM STUDIO ONLINE</span>
+          <span className="local-status"><i /> CREATIVE WORKSPACE</span>
           <button type="button" className="header-cta" onClick={scrollToStudio}>Start a film <span>↗</span></button>
           <button type="button" className="mobile-menu-button icon-button" onClick={() => setMobileOpen((value) => !value)} aria-expanded={mobileOpen} aria-controls="mobile-navigation" aria-label={mobileOpen ? 'Close navigation' : 'Open navigation'}>
             {mobileOpen ? <X size={22} /> : <Menu size={22} />}
@@ -158,7 +155,7 @@ export default function App() {
           <Explore onSelect={setSelectedFilm} />
         </Suspense>
         <Suspense fallback={<SectionFallback label="your films" />}>
-          <MyFilms projects={projects} onStart={scrollToStudio} onOpen={openProject} onDelete={deleteProject} notify={notify} />
+          <MyFilms projects={projects} storageWarning={storageWarning} onStart={scrollToStudio} onOpen={openProject} onDelete={deleteProject} notify={notify} />
         </Suspense>
       </main>
 

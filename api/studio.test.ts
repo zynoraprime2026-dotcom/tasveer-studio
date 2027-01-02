@@ -71,6 +71,15 @@ describe('validateProxyBody', () => {
     })
   })
 
+  it('accepts a series suggestion prompt at the limit and rejects one over it', () => {
+    expect(validateProxyBody({ action: 'series-suggestions', prompt: 'x'.repeat(2000) })).toMatchObject({
+      action: 'series-suggestions',
+    })
+    expect(validateProxyBody({ action: 'series-suggestions', prompt: 'x'.repeat(2001) })).toMatchObject({
+      error: expect.stringContaining('under 2000'),
+    })
+  })
+
   it('limits series names and content lengths', () => {
     expect(validateProxyBody({ action: 'series-create', name: 'x', bible: '' })).toMatchObject({
       error: expect.stringContaining('name'),

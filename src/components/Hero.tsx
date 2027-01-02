@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type CSSProperties } from 'react'
+import { useRef, useState, type CSSProperties } from 'react'
 import { ArrowDown, Maximize2, Pause, Play } from 'lucide-react'
 
 function formatTime(value: number) {
@@ -14,16 +14,11 @@ type HeroProps = {
 export function Hero({ onStart }: HeroProps) {
   const videoRef = useRef<HTMLVideoElement>(null)
   const heroRef = useRef<HTMLElement>(null)
-  const [playing, setPlaying] = useState(true)
+  const [reducedMotion] = useState(() => window.matchMedia('(prefers-reduced-motion: reduce)').matches)
+  const [playing, setPlaying] = useState(!reducedMotion)
   const [time, setTime] = useState(0)
   const [duration, setDuration] = useState(8)
   const [videoAvailable, setVideoAvailable] = useState(true)
-
-  useEffect(() => {
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      videoRef.current?.pause()
-    }
-  }, [])
 
   const togglePlayback = async () => {
     const video = videoRef.current
@@ -57,7 +52,7 @@ export function Hero({ onStart }: HeroProps) {
             className="hero-video"
             src="/images/hero-motion.mp4"
             poster="/images/hero-portal.jpg"
-            autoPlay
+            autoPlay={!reducedMotion}
             muted
             loop
             playsInline
@@ -74,15 +69,15 @@ export function Hero({ onStart }: HeroProps) {
 
       <div className="hero-content page-gutter">
         <div className="hero-kicker">
-          <span>AI MOVIE STUDIO</span>
+          <span>AI CREATIVE PRODUCTION STUDIO</span>
           <span>STORY → SHOTS → SCREEN</span>
         </div>
         <h1>
-          One line.
-          <em>Infinite cinema.</em>
+          One idea.
+          <em>A film in the making.</em>
         </h1>
         <div className="hero-intro">
-          <p>One line in, a finished short film out: shots that hold together, a spoken voice-over, music, subtitles and the cut.</p>
+          <p>Shape an idea into a screenplay, shot list and visual direction. Review the creative decisions before moving into production.</p>
           <button className="button button-acid" type="button" onClick={onStart}>
             Enter the studio
             <ArrowDown size={18} strokeWidth={1.8} aria-hidden="true" />

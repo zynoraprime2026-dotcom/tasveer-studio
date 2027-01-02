@@ -150,3 +150,19 @@ The foundation branch now includes additional unit tests for the existing server
 - forwarded/real client IP fallback behavior.
 
 These tests improve regression coverage but do not establish production security or multi-user isolation. The rate limiter remains process-local and can be bypassed across serverless instances; a durable shared limiter remains a platform-level requirement. Test execution for this latest commit has not yet been confirmed by CI.
+
+
+## 12. Series suggestion input boundary
+
+The isolated input-guardrails branch adds a 2,000-character maximum for the `series-suggestions` prompt, matching the existing 2,000-character series-bible limit. Requests above the limit are rejected by the Vercel proxy before they reach the shared API. Boundary tests cover exactly 2,000 characters and 2,001 characters. This is request-size validation only; it does not replace provider-side limits or user authentication.
+
+The image-to-video source URL review found that the shared API currently checks only for an `https://` prefix and forwards the URL to external Replicate/Fal model providers. The backend's separate `downloadImage` helper also uses `fetch(url)` with automatic redirect behavior, although that helper is used by the still-image video route rather than the real-motion image-to-video route. A complete safe policy needs to cover URL parsing, DNS/IP restrictions, redirects and the provider fetch boundary while preserving legitimate Tasveer-generated asset hosts. No claim of SSRF protection is made by the current HTTPS-only check. Backend changes remain deferred to the shared-API consumer/security assessment so other products are not affected.
+
+
+## 13. Browser-local draft resilience
+
+The frontend now reads project drafts through a small storage boundary that validates the project and scene shape before passing records into the React UI. Invalid records are hidden and reported instead of being trusted through a TypeScript cast. The current Tasveer storage key and the earlier Realmotion key remain supported.
+
+Writes are guarded so blocked or full browser storage does not crash the application; the Drafts section displays a warning when saving fails. The first render deliberately does not rewrite stored data, which avoids silently overwriting malformed records before a user makes a library change.
+
+**Limit remains:** this is still browser-local storage, not cloud persistence, account sync, backup or cross-device recovery. Users should export important treatments. Durable cloud storage remains gated on authenticated identity, project ownership, authorization, private media controls, backups and the shared-API consumer assessment.
